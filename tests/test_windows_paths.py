@@ -177,5 +177,41 @@ class TestWindowsCrushPath(unittest.TestCase):
         self.assertTrue(rows, "no crush sessions found via LOCALAPPDATA")
 
 
+class TestFzfPipes(unittest.TestCase):
+    """fzf subprocess pipes are UTF-8 regardless of console codepage.
+
+    On Windows the default pipe encoding is cp932; any session title
+    outside it kills the stdin writer thread and the picker shows
+    nothing at all.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="ax_test_fzf_")
+        cls.mod = load_ax(cls.tmp)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def test_run_fzf_forces_utf8(self):
+        with mock.patch.object(self.mod.subprocess, "run") as m:
+            self.mod._run_fzf(["fzf"], "x\n", {})
+        kw = m.call_args.kwargs
+        self.assertEqual(kw.get("encoding"), "utf-8")
+        self.assertEqual(kw.get("errors"), "replace")
+
+    def test_self_invoke_win32_uses_python(self):
+        with win32():
+            s = self.mod._self_invoke()
+        self.assertIn("python", os.path.basename(sys.executable).lower())
+        self.assertIn(sys.executable, s)
+        self.assertIn(self.mod.SELF, s)
+
+    def test_self_invoke_posix_is_self(self):
+        self.assertNotIn("preview", self.mod._self_invoke())
+        self.assertIn(self.mod.SELF, self.mod._self_invoke())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -6098,20 +6098,19 @@ def cmd_grep(args):
         filt += " --regex"
     fzf = ["fzf", "--delimiter", "\t", "--ansi",
            "--with-nth", "1,4,5,7",
-           "--preview", f"{SELF} preview {{1}} {{2}}",
+           "--preview", f"{_self_invoke()} preview {{1}} {{2}}",
            "--preview-window", "right:55%:wrap",
            "--header", f"grep: {q} | enter=resume ctrl-g=new search ctrl-a=all "
                        f"{_GREP_HEADER_SUFFIX} esc=cancel",
            "--prompt", "grep> ",
            "--bind", f'ctrl-g:become:printf "grep> " > /dev/tty; '
-                     f'read q < /dev/tty; exec "{SELF}" grep{filt} "$q"',
-           "--bind", f'ctrl-a:become:exec "{SELF}"',
+                     f'read q < /dev/tty; exec {_self_invoke()} grep{filt} "$q"',
+           "--bind", f'ctrl-a:become:exec {_self_invoke()}',
            *_picker_delete_bind(AGENTS)]
     fzf.extend(CONFIG["fzf"]["extra_args"])
     env = os.environ.copy()
     env["AXS_PREVIEW_COLOR"] = "1"
-    p = subprocess.run(fzf, input=fmt_tsv(rows) + "\n", capture_output=False,
-                       text=True, stdout=subprocess.PIPE, env=env)
+    p = _run_fzf(fzf, fmt_tsv(rows) + "\n", env)
     sel = (p.stdout or "").strip()
     if p.returncode != 0 or not sel:
         return 0
@@ -6353,8 +6352,32 @@ def _picker_delete_bind(rm_agents):
     deletion.
     """
     return ["--bind",
-            f'ctrl-d:become:exec "{SELF}" rm {{1}} {{2}}; '
-            f'exec "{SELF}"']
+            f'ctrl-d:become:exec {_self_invoke()} rm {{1}} {{2}}; '
+            f'exec {_self_invoke()}']
+
+
+def _run_fzf(fzf_argv, input_text, env):
+    """Run fzf with input on stdin, returning the completed process.
+
+    Pipes default to the legacy ANSI code page on Windows (cp932 on
+    Japanese systems), so any session title with a character outside it
+    kills the stdin writer thread and fzf sees no rows at all. UTF-8 is
+    forced on both directions; fzf treats its input/output as UTF-8.
+    """
+    return subprocess.run(fzf_argv, input=input_text, capture_output=False,
+                          stdout=subprocess.PIPE, env=env,
+                          encoding="utf-8", errors="replace")
+
+
+def _self_invoke():
+    """Shell fragment re-invoking axs from fzf preview/become actions.
+
+    Windows has no shebang support, so cmd cannot execute the bare
+    extension-less script; go through the Python interpreter explicitly.
+    """
+    if sys.platform == "win32":
+        return f'"{sys.executable}" "{SELF}"'
+    return f'"{SELF}"'
 
 
 def cmd_picker():
@@ -6370,19 +6393,18 @@ def cmd_picker():
     # fzf 0.44: `transform` is unavailable, so ctrl-g re-execs axs via become.
     fzf = ["fzf", "--delimiter", "\t", "--ansi",
            "--with-nth", "1,4,5,7",
-           "--preview", f"{SELF} preview {{1}} {{2}}",
+           "--preview", f"{_self_invoke()} preview {{1}} {{2}}",
            "--preview-window", "right:55%:wrap",
            "--header", f"{'/'.join(AGENTS)} | enter=resume ctrl-g=body-search "
                        f"{_PICKER_HEADER_SUFFIX} esc=cancel",
            "--prompt", "axs> ",
            "--bind", f'ctrl-g:become:printf "grep> " > /dev/tty; '
-                     f'read q < /dev/tty; exec "{SELF}" grep "$q"',
+                     f'read q < /dev/tty; exec {_self_invoke()} grep "$q"',
            *_picker_delete_bind(AGENTS)]
     fzf.extend(CONFIG["fzf"]["extra_args"])
     env = os.environ.copy()
     env["AXS_PREVIEW_COLOR"] = "1"
-    p = subprocess.run(fzf, input=tsv + "\n", capture_output=False,
-                       text=True, stdout=subprocess.PIPE, env=env)
+    p = _run_fzf(fzf, tsv + "\n", env)
     sel = (p.stdout or "").strip()
     if p.returncode != 0 or not sel:
         return 0
