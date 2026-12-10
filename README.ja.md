@@ -190,7 +190,7 @@ JSON スキーマ詳細は `.agents/skills/axs/SKILL.md` を参照。
 - codex: `~/.codex/sessions/**/*.jsonl`
 - agy: `~/.gemini/antigravity-cli/conversations/*.db` + `history.jsonl` + `brain/*/transcript.jsonl`
 - opencode: `~/.local/share/opencode/opencode.db` (read-only, list cache in `~/.cache/axs/`)
-- devin: `~/.local/share/devin/cli/sessions.db` + `transcripts/*.json` (read-only)
+- devin: `~/.local/share/devin/cli/sessions.db` + `transcripts/*.json` (read-only。Windows では `%APPDATA%\devin\cli`)
   - transcript が無い/薄い場合は `devin -r <id> --export` による取得を試行
   - ネットワーク失敗・`devin` 不在時は `sessions.db` の `message_nodes` 経由でローカル履歴を再構成し、最終的にタイトルでフォールバック
 - aider: `[providers.aider] roots` 配下の `**/.aider.chat.history.md` (Markdown。1ファイルに複数 `aider chat started` ブロックを含みうる)
@@ -198,7 +198,7 @@ JSON スキーマ詳細は `.agents/skills/axs/SKILL.md` を参照。
 - omp: `~/.omp/agent/sessions/*/*.jsonl` (256B title slot + `type:"session"` ヘッダ + message エントリ)
 - vibe: `~/.vibe/logs/session/<prefix>_*/{meta.json,messages.jsonl}` (旧形式) + `~/.vibe/logs/session/unified/<sid>/{meta.json,journal/*.jsonl}` (vibe 3.x unified-session-store/v1。`save_dir`/`session_prefix` は `~/.vibe/config.toml` を参照)
 - hermes: `~/.hermes/state.db` (`$HERMES_HOME` 優先。列はバージョン差を吸収するため PRAGMA で検出)
-- crush: `~/.local/share/crush/projects.json` → 各 `<data_dir>/crush.db` (read-only。`parent_session_id` がある子セッションは非表示)
+- crush: `~/.local/share/crush/projects.json` → 各 `<data_dir>/crush.db` (read-only。`parent_session_id` がある子セッションは非表示。Windows では projects.json を `%LOCALAPPDATA%\crush` から読む)
 - pi: `~/.pi/agent/sessions/<sanitized-cwd>/*.jsonl` (先頭行に `id`/`cwd`。タイトルは最初の user メッセージ)
 - gemini: `~/.gemini/tmp/<sha256-of-cwd>/chats/session-*.json` (同一 sessionId の複数ファイルは最新のみ。cwd は候補ディレクトリのハッシュで逆引き、解決不能時は `?`)
 - cmdc: `~/.commandcode/projects/<sanitized-cwd>/<uuid>.jsonl` (先頭 `type:"session"` 行に `id`/`cwd`。`*.checkpoints.jsonl`/`*.meta.json` は除外)

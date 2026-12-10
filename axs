@@ -1163,24 +1163,33 @@ def list_opencode(limit=DEFAULT_LIMIT, no_cache=False):
             # Fork/subagent child sessions (session_v2.parent_id set) are
             # hidden from listings (#36); direct preview by ID still works.
             child_ids = _oc_child_ids(con)
-            legacy_parent = "parent_id" in _oc_table_cols(con, "session")
-            for sid, d, title, tu in con.execute(
-                    "SELECT id, directory, title, time_updated FROM session_v2 "
-                    "WHERE id NOT IN (SELECT id FROM session) "
-                    "AND (parent_id IS NULL OR parent_id = '') "
-                    "ORDER BY time_updated DESC LIMIT ?", (limit,)):
-                rows.append(_oc_row(sid, d, title, tu))
-            if legacy_parent:
-                q = ("SELECT id, directory, title, time_updated FROM session "
-                     "WHERE (parent_id IS NULL OR parent_id = '') "
-                     "ORDER BY time_updated DESC LIMIT ?")
+            legacy_cols = _oc_table_cols(con, "session")
+            legacy_parent = "parent_id" in legacy_cols
+            if legacy_cols:
+                for sid, d, title, tu in con.execute(
+                        "SELECT id, directory, title, time_updated FROM session_v2 "
+                        "WHERE id NOT IN (SELECT id FROM session) "
+                        "AND (parent_id IS NULL OR parent_id = '') "
+                        "ORDER BY time_updated DESC LIMIT ?", (limit,)):
+                    rows.append(_oc_row(sid, d, title, tu))
             else:
-                q = ("SELECT id, directory, title, time_updated FROM session "
-                     "ORDER BY time_updated DESC LIMIT ?")
-            for sid, d, title, tu in con.execute(q, (limit,)):
-                if sid in child_ids:
-                    continue
-                rows.append(_oc_row(sid, d, title, tu))
+                for sid, d, title, tu in con.execute(
+                        "SELECT id, directory, title, time_updated FROM session_v2 "
+                        "WHERE (parent_id IS NULL OR parent_id = '') "
+                        "ORDER BY time_updated DESC LIMIT ?", (limit,)):
+                    rows.append(_oc_row(sid, d, title, tu))
+            if legacy_cols:
+                if legacy_parent:
+                    q = ("SELECT id, directory, title, time_updated FROM session "
+                         "WHERE (parent_id IS NULL OR parent_id = '') "
+                         "ORDER BY time_updated DESC LIMIT ?")
+                else:
+                    q = ("SELECT id, directory, title, time_updated FROM session "
+                         "ORDER BY time_updated DESC LIMIT ?")
+                for sid, d, title, tu in con.execute(q, (limit,)):
+                    if sid in child_ids:
+                        continue
+                    rows.append(_oc_row(sid, d, title, tu))
             rows.sort(key=lambda r: r["epoch"], reverse=True)
             rows = rows[:limit]
         else:
@@ -1279,15 +1288,24 @@ def preview_opencode(sid, n=None, color=None):
 DEVIN_PREVIEW_PROMPT = "/_axs_preview"
 
 
+def _devin_cli_dir():
+    # Windows devin CLI stores under %APPDATA%\devin\cli (roaming)
+    if sys.platform == "win32":
+        ad = os.environ.get("APPDATA")
+        if ad:
+            return os.path.join(ad, "devin", "cli")
+    return os.path.join(HOME, ".local", "share", "devin", "cli")
+
+
 def _devin_db():
-    p = os.path.join(HOME, ".local", "share", "devin", "cli", "sessions.db")
+    p = os.path.join(_devin_cli_dir(), "sessions.db")
     if not os.path.exists(p):
         return None
     return sqlite3.connect(f"file:{p}?mode=ro", uri=True)
 
 
 def _devin_transcript_path(sid):
-    return os.path.join(HOME, ".local", "share", "devin", "cli", "transcripts", sid + ".json")
+    return os.path.join(_devin_cli_dir(), "transcripts", sid + ".json")
 
 
 def _devin_cache_path(sid):
@@ -2552,7 +2570,13 @@ def store_info_opencode():
     try:
         con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
         try:
-            count = con.execute("SELECT COUNT(*) FROM session").fetchone()[0]
+            tables = {r[0] for r in con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if "session" in tables:
+                count = con.execute("SELECT COUNT(*) FROM session").fetchone()[0]
+            elif "session_v2" in tables:
+                count = con.execute(
+                    "SELECT COUNT(*) FROM session_v2").fetchone()[0]
         finally:
             con.close()
     except Exception as e:
@@ -2561,7 +2585,7 @@ def store_info_opencode():
 
 
 def store_info_devin():
-    p = os.path.join(HOME, ".local", "share", "devin", "cli", "sessions.db")
+    p = os.path.join(_devin_cli_dir(), "sessions.db")
     if not os.path.exists(p):
         return {"ok": False}
     size = os.path.getsize(p)
@@ -4920,6 +4944,11 @@ def store_info_dsh():
 
 # ---------------- crush ----------------
 def _crush_share():
+    # Windows crush keeps projects.json in %LOCALAPPDATA%\crush
+    if sys.platform == "win32":
+        la = os.environ.get("LOCALAPPDATA")
+        if la:
+            return os.path.join(la, "crush")
     return os.path.join(HOME, ".local", "share", "crush")
 
 

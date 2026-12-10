@@ -171,7 +171,7 @@ JSON schema details are in `.agents/skills/axs/SKILL.md`.
 - codex: `~/.codex/sessions/**/*.jsonl`
 - agy: `~/.gemini/antigravity-cli/conversations/*.db` + `history.jsonl` + `brain/*/transcript.jsonl`
 - opencode: `~/.local/share/opencode/opencode.db` (read-only, list cache in `~/.cache/axs/`)
-- devin: `~/.local/share/devin/cli/sessions.db` + `transcripts/*.json` (read-only)
+- devin: `~/.local/share/devin/cli/sessions.db` + `transcripts/*.json` (read-only; on Windows `%APPDATA%\devin\cli`)
   - If the transcript is missing or thin, tries `devin -r <id> --export`
   - On network failure or missing `devin` binary, reconstructs local history from `sessions.db` `message_nodes`, falling back to the session title
 - aider: `**/.aider.chat.history.md` under `[providers.aider] roots` (Markdown; each file may hold multiple `aider chat started` blocks)
@@ -179,7 +179,7 @@ JSON schema details are in `.agents/skills/axs/SKILL.md`.
 - omp: `~/.omp/agent/sessions/*/*.jsonl` (256-byte title slot + `type:"session"` header + message entries)
 - vibe: `~/.vibe/logs/session/<prefix>_*/{meta.json,messages.jsonl}` (legacy) + `~/.vibe/logs/session/unified/<sid>/{meta.json,journal/*.jsonl}` (vibe 3.x unified-session-store/v1; `save_dir`/`session_prefix` from `~/.vibe/config.toml`)
 - hermes: `~/.hermes/state.db` (`$HERMES_HOME` respected; schema columns probed per version)
-- crush: `~/.local/share/crush/projects.json` -> each `<data_dir>/crush.db` (read-only; subagent sessions with `parent_session_id` are hidden)
+- crush: `~/.local/share/crush/projects.json` -> each `<data_dir>/crush.db` (read-only; subagent sessions with `parent_session_id` are hidden; on Windows projects.json is read from `%LOCALAPPDATA%\crush`)
 - pi: `~/.pi/agent/sessions/<sanitized-cwd>/*.jsonl` (first line holds `id`/`cwd`; title from the first user message)
 - gemini: `~/.gemini/tmp/<sha256-of-cwd>/chats/session-*.json` (multiple files per session are deduped; cwd is recovered by hashing candidate project dirs, `?` when unresolved)
 - cmdc: `~/.commandcode/projects/<sanitized-cwd>/<uuid>.jsonl` (first `type:"session"` line holds `id`/`cwd`; `*.checkpoints.jsonl`/`*.meta.json` aux files ignored)
