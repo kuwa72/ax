@@ -26,7 +26,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/kuwa72/ax/main/install.ps1 | iex
 ```
 
-Installs `axs` plus an `axs.cmd` shim to `%USERPROFILE%\.local\bin`, because Windows cannot execute an extension-less Python script directly (there is no shebang support). Requires `python` and `fzf` on `PATH`.
+Installs `axs` plus `axs.ps1`/`axs.cmd` shims to `%USERPROFILE%\.local\bin`, because Windows cannot execute an extension-less Python script directly (there is no shebang support). PowerShell resolves `axs` to the `.ps1` shim, which keeps the picker in the current console window even inside terminal multiplexers; the `.cmd` shim remains for cmd.exe. Requires `python` and `fzf` on `PATH`.
 
 The command was previously named `ax`, which collides with [yusukebe/ax](https://github.com/yusukebe/ax) (the "AI-era curl"). It is now `axs`. If you installed the old version, remove `~/.local/bin/ax` and the old state dirs (`~/.cache/ax`, `~/.local/share/ax`) after installing; config now lives in `~/.config/axs/config.toml`.
 

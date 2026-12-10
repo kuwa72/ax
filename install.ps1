@@ -29,10 +29,23 @@ $dst = Join-Path $binDir "axs"
 Invoke-WebRequest -UseBasicParsing -Uri $src -OutFile $dst
 
 # Windows has no shebang support, so an extension-less Python script is not
-# directly runnable. Install a .cmd shim that forwards to python.
+# directly runnable. Install shims that forward to python.
+#
+# Two variants:
+# - axs.ps1 for PowerShell. PowerShell prefers .ps1 over .cmd when both
+#   exist, and a .ps1 runs in-process: python starts as a plain child
+#   console process in the current console. This matters because the
+#   .cmd detour spawns cmd.exe, which fails to inherit the console in
+#   some hosts (e.g. herdr-app panes) and pops a separate console window.
+# - axs.cmd for cmd.exe, which runs batch files in-process and does not
+#   need the workaround.
 $shim = Join-Path $binDir "axs.cmd"
 $shimBody = "@echo off`r`npython `"%~dp0axs`" %*`r`n"
 [System.IO.File]::WriteAllText($shim, $shimBody, [System.Text.Encoding]::ASCII)
+
+$psShim = Join-Path $binDir "axs.ps1"
+$psShimBody = "& python `"`$PSScriptRoot\axs`" @args`r`nexit `$LASTEXITCODE`r`n"
+[System.IO.File]::WriteAllText($psShim, $psShimBody, [System.Text.Encoding]::ASCII)
 
 Write-Host "axs: installed to $dst"
 $pathDirs = $env:PATH -split ";"
